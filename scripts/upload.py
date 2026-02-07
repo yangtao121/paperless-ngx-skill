@@ -154,10 +154,13 @@ def upload_document(
         files["document"][1].close()
 
         # 检查响应
-        if "task_id" not in response:
-            raise PaperlessError("❌ 上传失败：未收到任务 ID")
-
-        task_id = response["task_id"]
+        # Paperless API 可能返回字符串 (UUID) 或包含 task_id 的字典
+        if isinstance(response, str):
+            task_id = response
+        elif isinstance(response, dict) and "task_id" in response:
+            task_id = response["task_id"]
+        else:
+            raise PaperlessError(f"❌ 上传失败：未收到任务 ID (响应类型: {type(response)})")
 
         if json_output:
             return {"task_id": task_id, "status": "pending"}

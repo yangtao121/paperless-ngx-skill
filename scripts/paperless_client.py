@@ -117,7 +117,13 @@ class PaperlessClient:
             try:
                 response = requests.request(method, url, **kwargs)
                 response.raise_for_status()
-                return response.json()
+
+                # 尝试解析 JSON，如果失败则返回文本
+                try:
+                    return response.json()
+                except ValueError:
+                    # 如果不是 JSON，返回文本内容
+                    return response.text
 
             except requests.exceptions.HTTPError as e:
                 status_code = response.status_code
