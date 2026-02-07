@@ -7,12 +7,14 @@
 
 ## ✨ 功能特性
 
-- 📤 **文档上传** - 支持单个/批量上传，自动 OCR 识别
-- 🔍 **智能搜索** - 全文搜索、标签过滤、日期范围查询
-- 🏷️ **标签管理** - 创建、编辑、删除标签
-- 📄 **文档操作** - 查看、下载、更新、删除文档
-- 📋 **批量操作** - 批量添加标签、删除、更新元数据
-- 🎯 **自然语言** - 通过对话方式管理文档
+- ✅ **文档上传** - 支持单个文档上传，自动 OCR 识别
+- ✅ **智能搜索** - 全文搜索、标签过滤、日期范围查询
+- ✅ **JSON 输出** - 支持 JSON 格式输出，便于脚本集成
+- 🚧 **标签管理** - 计划中
+- 🚧 **批量操作** - 计划中
+- 🎯 **OpenClaw 集成** - 可作为 OpenClaw Skill 使用
+
+> **注意**: 当前版本专注于核心文档上传和搜索功能。更多功能（标签管理、批量操作等）正在开发中。
 
 ## 🚀 快速开始
 
@@ -40,13 +42,13 @@ export PAPERLESS_TOKEN="your-api-token-here"
 
 ```bash
 # 上传文档
-python3 scripts/upload.py ~/Downloads/invoice.pdf --title "2024-01 发票" --tag "发票"
+python3 scripts/upload.py ~/Downloads/invoice.pdf --title "2024-01 发票"
 
 # 搜索文档
-python3 scripts/search.py --query "发票"
+python3 scripts/search.py --query "发票" --limit 10
 
-# 查看文档详情
-python3 scripts/documents.py --get 123
+# 按日期搜索
+python3 scripts/search.py --created-after "2024-01-01"
 ```
 
 ## 📖 详细文档
@@ -77,20 +79,13 @@ python3 scripts/upload.py document.pdf \
 python3 scripts/search.py --query "关键词"
 
 # 按标签搜索
-python3 scripts/search.py --tag "发票"
+python3 scripts/search.py --tag "标签ID或名称"
+
+# 按日期范围搜索
+python3 scripts/search.py --created-after "2024-01-01" --created-before "2024-12-31"
 
 # 组合搜索
 python3 scripts/search.py --query "发票" --tag "2024" --limit 10
-```
-
-### 标签管理
-
-```bash
-# 列出所有标签
-python3 scripts/tags.py --list
-
-# 创建标签
-python3 scripts/tags.py --create "重要" --color "#ff0000"
 ```
 
 ## 📂 项目结构
@@ -101,12 +96,12 @@ paperless-ngx-skill/
 ├── README.md             # 项目说明
 ├── QUICKSTART.md         # 快速开始指南
 ├── CONFIG.md             # 配置说明
+├── LICENSE               # MIT 许可证
+├── .gitignore            # Git 忽略规则
 ├── scripts/              # 核心脚本
-│   ├── paperless_client.py   # API 客户端
-│   ├── upload.py             # 上传脚本
-│   ├── search.py             # 搜索脚本
-│   ├── documents.py          # 文档操作
-│   └── tags.py               # 标签管理
+│   ├── paperless_client.py   # API 客户端（核心）
+│   ├── upload.py             # 文档上传脚本
+│   └── search.py             # 文档搜索脚本
 └── assets/               # 资源文件
 ```
 
@@ -142,17 +137,27 @@ paperless-ngx-skill/
 
 ```python
 from paperless_client import PaperlessClient
+import os
 
+# 创建客户端
 client = PaperlessClient(
     url=os.getenv("PAPERLESS_URL"),
     token=os.getenv("PAPERLESS_TOKEN")
 )
 
 # 搜索文档
-results = client.search_documents("发票")
+response = client.get("/api/documents/", params={"query": "发票"})
+count = response.get("count", 0)
+results = response.get("results", [])
 
 # 上传文档
-doc = client.upload_document("invoice.pdf", title="发票")
+with open("document.pdf", "rb") as f:
+    response = client.post(
+        "/api/documents/post_document/",
+        data={"title": "发票"},
+        files={"document": ("document.pdf", f)}
+    )
+    task_id = response  # 返回任务 ID（字符串）
 ```
 
 ### 环境变量
